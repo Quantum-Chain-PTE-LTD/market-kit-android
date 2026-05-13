@@ -6,7 +6,7 @@ import io.horizontalsystems.marketkit.Scheduler
 
 class CoinPriceSchedulerFactory(
     private val manager: CoinPriceManager,
-    private val provider: HsProvider
+    private val provider: CoinPriceProvider
 ) {
     fun scheduler(currencyCode: String, coinUidDataSource: ICoinPriceCoinUidDataSource): Scheduler {
         val schedulerProvider = CoinPriceSchedulerProvider(currencyCode, manager, provider)

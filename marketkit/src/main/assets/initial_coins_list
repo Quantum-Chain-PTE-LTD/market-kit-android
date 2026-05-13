@@ -4754,6 +4754,7 @@ INSERT INTO TokenEntity VALUES('rangers-protocol-gas','ethereum','eip20',18,'0x0
 INSERT INTO TokenEntity VALUES('refinable','binance-smart-chain','eip20',18,'0x4e6415a5727ea08aae4580057187923aec331227');
 INSERT INTO TokenEntity VALUES('radium','radium','native',null,'');
 INSERT INTO TokenEntity VALUES('quantum','quantum-chain','native',18,'');
+INSERT INTO TokenEntity VALUES('quantum-inu','quantum-chain','qrc20',18,'0x1e9f933e1fec5b79f03691c176beec9ab7231b45');
 INSERT INTO TokenEntity VALUES('quantum-resistant-ledger','quantum-resistant-ledger','native',null,'');
 INSERT INTO TokenEntity VALUES('reapchain','ethereum','eip20',18,'0x1fc5ef0337aea85c5f9198853a6e3a579a7a6987');
 INSERT INTO TokenEntity VALUES('rainbowtoken','binance-smart-chain','eip20',9,'0x673da443da2f6ae7c5c660a9f0d3dd24d1643d36');
@@ -13318,7 +13319,8 @@ INSERT INTO Coin VALUES('raptoreum','Raptoreum','RTM',4098,'raptoreum','https://
 INSERT INTO Coin VALUES('rangers-protocol-gas','Rangers Protocol','RPG',3895,null,'https://assets.coingecko.com/coins/images/18791/large/tO8MlqiM_400x400.png');
 INSERT INTO Coin VALUES('refinable','Refinable','FINE',null,'refinable','https://assets.coingecko.com/coins/images/14925/large/profilepic_square.png');
 INSERT INTO Coin VALUES('radium','Validity','VAL',2706,'radium','https://assets.coingecko.com/coins/images/338/large/download_%2818%29.png');
-INSERT INTO Coin VALUES('quantum', 'Quantum', 'QUANTUM', null, 'quantum-2', 'https://assets.coingecko.com/coins/images/53717/standard/Q_%282025%29_200x200_%28SHARD%29.png');
+INSERT INTO Coin VALUES('quantum', 'Quantum', 'QUANTUM', 99998, 'quantum-2', 'https://assets.coingecko.com/coins/images/53717/standard/Q_%282025%29_200x200_%28SHARD%29.png');
+INSERT INTO Coin VALUES('quantum-inu', 'Quantum Inu', 'QINU', 99999, null, 'https://quantum-static-prod-s3-apse1.s3.ap-southeast-1.amazonaws.com/qwallet/market-kit/icons/quantum-inu.png');
 INSERT INTO Coin VALUES('quantum-resistant-ledger','Quantum Resistant Ledger','QRL',263,'quantum-resistant-ledger','https://assets.coingecko.com/coins/images/700/large/qrl-logo.png');
 INSERT INTO Coin VALUES('reapchain','ReapChain','REAP',null,null,'https://assets.coingecko.com/coins/images/13109/large/REAP.jpg');
 INSERT INTO Coin VALUES('rainbowtoken','RainbowToken','RAINBOWTOKEN',7830,'rainbowtoken','https://assets.coingecko.com/coins/images/17828/large/WsLiOeJ.png');

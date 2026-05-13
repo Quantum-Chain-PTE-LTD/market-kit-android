@@ -17,7 +17,7 @@ interface ISchedulerProvider {
 class CoinPriceSchedulerProvider(
     private val currencyCode: String,
     private val manager: CoinPriceManager,
-    private val provider: HsProvider
+    private val provider: CoinPriceProvider
 ) : ISchedulerProvider {
     var dataSource: ICoinPriceCoinUidDataSource? = null
 

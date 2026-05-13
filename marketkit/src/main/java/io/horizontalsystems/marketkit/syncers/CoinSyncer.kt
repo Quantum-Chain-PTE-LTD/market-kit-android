@@ -3,7 +3,9 @@ package io.horizontalsystems.marketkit.syncers
 import android.util.Log
 import io.horizontalsystems.marketkit.SyncInfo
 import io.horizontalsystems.marketkit.models.*
+import io.horizontalsystems.marketkit.providers.CoinMetadata
 import io.horizontalsystems.marketkit.providers.HsProvider
+import io.horizontalsystems.marketkit.providers.SupplementalCoinMetadataProvider
 import io.horizontalsystems.marketkit.storage.CoinStorage
 import io.horizontalsystems.marketkit.storage.SyncerStateDao
 import io.reactivex.Single
@@ -14,7 +16,8 @@ import io.reactivex.subjects.PublishSubject
 class CoinSyncer(
     private val hsProvider: HsProvider,
     private val storage: CoinStorage,
-    private val syncerStateDao: SyncerStateDao
+    private val syncerStateDao: SyncerStateDao,
+    private val supplementalMetadataProvider: SupplementalCoinMetadataProvider? = null,
 ) {
     private val keyCoinsLastSyncTimestamp = "coin-syncer-coins-last-sync-timestamp"
     private val keyBlockchainsLastSyncTimestamp = "coin-syncer-blockchains-last-sync-timestamp"
@@ -34,17 +37,20 @@ class CoinSyncer(
         val lastTokensSyncTimestamp = syncerStateDao.get(keyTokensLastSyncTimestamp)?.toLong() ?: 0
         val tokensOutdated = lastTokensSyncTimestamp != tokensTimestamp
 
-        if (!coinsOutdated && !blockchainsOutdated && !tokensOutdated) return
+        if (!coinsOutdated && !blockchainsOutdated && !tokensOutdated && supplementalMetadataProvider == null) {
+            return
+        }
 
         disposable = Single.zip(
             hsProvider.allCoinsSingle().map { it.map { coinResponse -> coinEntity(coinResponse) } },
             hsProvider.allBlockchainsSingle().map { it.map { blockchainResponse -> blockchainEntity(blockchainResponse) } },
             hsProvider.allTokensSingle().map { it.map { tokenResponse -> tokenEntity(tokenResponse) } }
-        ) { r1, r2, r3 -> Triple(r1, r2, r3) }
+        ) { r1, r2, r3 -> CoinMetadata(r1, r2, r3) }
+            .flatMap { metadataWithSupplemental(it) }
             .subscribeOn(Schedulers.io())
             .observeOn(Schedulers.io())
-            .subscribe({ coinsData ->
-                handleFetched(coinsData.first, coinsData.second, coinsData.third)
+            .subscribe({ metadata ->
+                handleFetched(metadata)
                 saveLastSyncTimestamps(coinsTimestamp, blockchainsTimestamp, tokensTimestamp)
             }, {
                 Log.e("CoinSyncer", "sync() error", it)
@@ -83,10 +89,39 @@ class CoinSyncer(
         disposable = null
     }
 
-    private fun handleFetched(coins: List<Coin>, blockchainEntities: List<BlockchainEntity>, tokenEntities: List<TokenEntity>) {
-        storage.update(coins, blockchainEntities, transform(tokenEntities))
+    private fun metadataWithSupplemental(metadata: CoinMetadata): Single<CoinMetadata> {
+        val metadataProvider = supplementalMetadataProvider ?: return Single.just(metadata)
+
+        return metadataProvider.metadata()
+            .map { supplementalMetadata -> metadata.merge(supplementalMetadata) }
+            .onErrorReturn {
+                Log.e("CoinSyncer", "supplemental metadata merge error", it)
+                metadata
+            }
+    }
+
+    private fun handleFetched(metadata: CoinMetadata) {
+        storage.update(metadata.coins, metadata.blockchains, transform(metadata.tokens))
         fullCoinsUpdatedObservable.onNext(Unit)
     }
+
+    private fun CoinMetadata.merge(supplemental: CoinMetadata): CoinMetadata {
+        return CoinMetadata(
+            coins = mergeBy(coins, supplemental.coins) { it.uid },
+            blockchains = mergeBy(blockchains, supplemental.blockchains) { it.uid },
+            tokens = mergeBy(tokens, supplemental.tokens) { it.tokenKey },
+        )
+    }
+
+    private fun <T, K> mergeBy(base: List<T>, supplemental: List<T>, keySelector: (T) -> K): List<T> {
+        val merged = LinkedHashMap<K, T>()
+        base.forEach { merged[keySelector(it)] = it }
+        supplemental.forEach { merged[keySelector(it)] = it }
+        return merged.values.toList()
+    }
+
+    private val TokenEntity.tokenKey: String
+        get() = listOf(coinUid, blockchainUid, type, reference.lowercase()).joinToString("|")
 
     private fun transform(tokenEntities: List<TokenEntity>): List<TokenEntity> {
         val derivationReferences = TokenType.Derivation.values().map { it.name }

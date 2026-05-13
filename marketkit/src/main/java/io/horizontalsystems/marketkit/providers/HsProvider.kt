@@ -54,7 +54,7 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 import java.math.BigDecimal
 
-class HsProvider(baseUrl: String, apiKey: String) {
+class HsProvider(baseUrl: String, apiKey: String) : CoinPriceProvider {
 
     private val service by lazy {
         RetrofitUtils.build("${baseUrl}/v1/", mapOf("apikey" to apiKey))
@@ -129,7 +129,7 @@ class HsProvider(baseUrl: String, apiKey: String) {
         return service.coinCategoryMarketPoints(categoryUid, timePeriod.value, currencyCode)
     }
 
-    fun getCoinPrices(
+    override fun getCoinPrices(
         coinUids: List<String>,
         currencyCode: String
     ): Single<List<CoinPrice>> {

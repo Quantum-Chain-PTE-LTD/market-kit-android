@@ -1,8 +1,7 @@
 plugins {
     id 'com.android.library'
-    id 'kotlin-android'
-    id 'kotlin-kapt'
-    id 'kotlin-parcelize'
+    id 'com.android.legacy-kapt'
+    id 'org.jetbrains.kotlin.plugin.parcelize'
     id 'maven-publish'
 }
 
@@ -30,8 +29,8 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = '17'
+    publishing {
+        singleVariant('release')
     }
 }
 

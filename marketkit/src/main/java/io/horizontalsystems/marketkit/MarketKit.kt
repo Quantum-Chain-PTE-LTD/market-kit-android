@@ -55,8 +55,13 @@ import io.horizontalsystems.marketkit.models.TopPlatformMarketCapPoint
 import io.horizontalsystems.marketkit.models.Vault
 import io.horizontalsystems.marketkit.providers.CoinPriceSchedulerFactory
 import io.horizontalsystems.marketkit.providers.CryptoCompareProvider
+import io.horizontalsystems.marketkit.providers.CachedPriceSourceMappingProvider
 import io.horizontalsystems.marketkit.providers.HsNftProvider
 import io.horizontalsystems.marketkit.providers.HsProvider
+import io.horizontalsystems.marketkit.providers.QcCoinPriceProvider
+import io.horizontalsystems.marketkit.providers.QcProviderDefaults
+import io.horizontalsystems.marketkit.providers.CachedQcCoinMetadataProvider
+import io.horizontalsystems.marketkit.providers.RoutedCoinPriceProvider
 import io.horizontalsystems.marketkit.storage.CoinHistoricalPriceStorage
 import io.horizontalsystems.marketkit.storage.CoinPriceStorage
 import io.horizontalsystems.marketkit.storage.CoinStorage
@@ -663,6 +668,9 @@ class MarketKit(
             hsApiBaseUrl: String,
             hsApiKey: String,
             newsApiKey: String,
+            qcApiBaseUrl: String? = null,
+            qcApiKey: String? = null,
+            qcAssetListUrl: String? = null,
         ): MarketKit {
             // init cache
             (context.getSystemService(Context.STORAGE_SERVICE) as StorageManager?)?.let { storageManager ->
@@ -677,18 +685,51 @@ class MarketKit(
             val marketDatabase = MarketDatabase.getInstance(context)
             val dumpManager = DumpManager(marketDatabase)
             val hsProvider = HsProvider(hsApiBaseUrl, hsApiKey)
+            val coinPriceProvider = if (!qcApiBaseUrl.isNullOrBlank() && !qcApiKey.isNullOrBlank()) {
+                RoutedCoinPriceProvider(
+                    hsProvider = hsProvider,
+                    qcProvider = QcCoinPriceProvider(
+                        baseUrl = qcApiBaseUrl,
+                        apiVersion = QcProviderDefaults.API_VERSION,
+                        apiKey = qcApiKey,
+                    ),
+                    priceSourceMappingProvider = CachedPriceSourceMappingProvider(
+                        cacheDir = context.cacheDir,
+                        mappingUrl = QcProviderDefaults.PRICE_SOURCE_MAPPING_URL,
+                        fallbackTtlSeconds = QcProviderDefaults.MAPPING_CACHE_TTL_SECONDS,
+                    ),
+                )
+            } else {
+                hsProvider
+            }
             val hsNftProvider = HsNftProvider(hsApiBaseUrl, hsApiKey)
             val coinStorage = CoinStorage(marketDatabase)
             val coinManager = CoinManager(coinStorage)
             val nftManager = NftManager(coinManager, hsNftProvider)
             val marketOverviewManager = MarketOverviewManager(nftManager, hsProvider)
-            val coinSyncer = CoinSyncer(hsProvider, coinStorage, marketDatabase.syncerStateDao())
+            val resolvedQcAssetListUrl = qcAssetListUrl?.takeIf { it.isNotBlank() }
+                ?: QcProviderDefaults.ASSET_LIST_URL.takeIf { it.isNotBlank() }
+            val supplementalMetadataProvider = if (!qcApiBaseUrl.isNullOrBlank() && !qcApiKey.isNullOrBlank() && resolvedQcAssetListUrl != null) {
+                CachedQcCoinMetadataProvider(
+                    cacheDir = context.cacheDir,
+                    assetListUrl = resolvedQcAssetListUrl,
+                    fallbackTtlSeconds = QcProviderDefaults.ASSET_LIST_CACHE_TTL_SECONDS,
+                )
+            } else {
+                null
+            }
+            val coinSyncer = CoinSyncer(
+                hsProvider,
+                coinStorage,
+                marketDatabase.syncerStateDao(),
+                supplementalMetadataProvider,
+            )
             val coinPriceManager = CoinPriceManager(CoinPriceStorage(marketDatabase))
             val coinHistoricalPriceManager = CoinHistoricalPriceManager(
                 CoinHistoricalPriceStorage(marketDatabase),
                 hsProvider,
             )
-            val coinPriceSchedulerFactory = CoinPriceSchedulerFactory(coinPriceManager, hsProvider)
+            val coinPriceSchedulerFactory = CoinPriceSchedulerFactory(coinPriceManager, coinPriceProvider)
             val coinPriceSyncManager = CoinPriceSyncManager(coinPriceSchedulerFactory)
             coinPriceManager.listener = coinPriceSyncManager
             val cryptoCompareProvider = CryptoCompareProvider(newsApiKey)

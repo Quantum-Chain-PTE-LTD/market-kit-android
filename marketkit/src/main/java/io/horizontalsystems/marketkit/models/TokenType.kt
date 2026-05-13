@@ -30,6 +30,9 @@ sealed class TokenType : Parcelable {
     data class Eip20(val address: String) : TokenType()
 
     @Parcelize
+    data class Qrc20(val address: String) : TokenType()
+
+    @Parcelize
     data class Spl(val address: String) : TokenType()
 
     @Parcelize
@@ -46,6 +49,7 @@ sealed class TokenType : Parcelable {
             val parts = when (this) {
                 Native -> listOf("native")
                 is Eip20 -> listOf("eip20", address)
+                is Qrc20 -> listOf("qrc20", address)
                 is Spl -> listOf("spl", address)
                 is Jetton -> listOf("the-open-network", address)
                 is Asset -> listOf("stellar", "$code-$issuer")
@@ -64,6 +68,7 @@ sealed class TokenType : Parcelable {
         get() = when (this) {
             is Native -> Value("native", "")
             is Eip20 -> Value("eip20", address)
+            is Qrc20 -> Value("qrc20", address)
             is Spl -> Value("spl", address)
             is Jetton -> Value("the-open-network", address)
             is Asset -> Value("stellar", "$code-$issuer")
@@ -86,6 +91,12 @@ sealed class TokenType : Parcelable {
                 "eip20" -> {
                     if (reference.isNotBlank()) {
                         return Eip20(reference)
+                    }
+                }
+
+                "qrc20" -> {
+                    if (reference.isNotBlank()) {
+                        return Qrc20(reference)
                     }
                 }
 
